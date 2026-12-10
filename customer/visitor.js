@@ -9,6 +9,12 @@ function previous() {
     return value && typeof value.id === 'string' && typeof value.proof === 'string' ? value : undefined;
   } catch { return undefined; }
 }
+function explanation(view) {
+  const item=view.explanation;
+  if (!item) return null;
+  return panel(make('h3',{},'当前答复'),make('p',{ class:'latest' },item.body),
+    make('p',{},'由'+item.decision+'作出业务决定 · '+item.helper+'协助说明 · '+minute(item.minute)));
+}
 function description(view) {
   if (view.phase === 'queued') return view.reason + '。当前第 '+view.position+' 位。';
   if (view.phase === 'active') return '坐席已在 '+minute(view.claimed)+' 接待。';
@@ -61,7 +67,10 @@ function details(view,send,leave,proof,signal) {
   }
   return panel(make('h2',{},view.status),make('p',{},description(view)),
     stats([['服务号',view.id],['受理方向',view.lane],['申请时间',minute(view.created)],['入队时间',minute(view.queued)]]),
-    view.latest ? make('p',{ class:'latest' },view.latest.body) : null,controls,reading(view,{ id:view.id,proof },signal));
+    view.guidance ? make('p',{ class:'latest' },'下一步：请按'+view.guidance.decision+'的说明继续操作；'
+      +view.guidance.helper+'正在协助解释。') : null,
+    view.latest ? make('p',{ class:'latest' },view.latest.body) : null,
+    explanation(view),controls,reading(view,{ id:view.id,proof },signal));
 }
 export async function visitor(main,signal) {
   let credential=previous();

@@ -1,4 +1,3 @@
-import { visitor } from './visitor.js';
 import { link,make,stateText } from './ui.js';
 
 const path=location.pathname;
@@ -16,7 +15,7 @@ navigation.replaceChildren(link('便民咨询','/'),
 async function open() {
   if (seat) return (await import('./seat.js')).show(content,seat[1],browser.signal);
   if (report) return (await import('./report.js')).show(content,path,browser.signal);
-  return visitor(content,browser.signal);
+  return (await import('./visitor.js')).visitor(content,browser.signal);
 }
 open().catch(error => {
   if (!browser.signal.aborted) content.replaceChildren(stateText(error.message,true));

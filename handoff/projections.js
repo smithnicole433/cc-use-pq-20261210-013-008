@@ -1,6 +1,7 @@
 import { lanes, phases, services } from '../intake/service.js';
 import { guide } from '../intake/decision.js';
 import { authenticate } from './actions.js';
+import { archiveAssists,assistSummary,customerExplanation,customerGuidance } from './assists.js';
 import { ordered,placement,taskLane } from './queue.js';
 import { entry,integer } from './rules.js';
 
@@ -16,21 +17,26 @@ export function customer(state,id,proof) {
     reason:call.reason, position:placement(state,call), created:call.created, queued:call.queued,
     claimed:call.claimed,closed:call.closed,result:call.result,attempts:call.attempts,
     article:call.phase === 'self' ? guide(call.category).article : null,
+    guidance:customerGuidance(call),
+    explanation:customerExplanation(call),
     latest:call.messages.at(-1),
   };
 }
 
 export function desk(state,seat) {
-  const { active,waiting,who }=taskLane(state,seat);
+  const { active,waiting,who,tasks,closed }=taskLane(state,seat);
   return {
     revision:state.revision,minute:state.minute,seat,name:who.name,next:waiting[0]?.id ?? null,
     active:active && {
       id:active.id, category:title(active),reason:active.reason,claimed:active.claimed,
       waited:active.claimed-active.queued,messages:active.messages,
+      assists:archiveAssists(active),
     },
     waiting:waiting.map(call => ({
       id:call.id,category:title(call),queued:call.queued,priority:call.rank === 0,waited:state.minute-call.queued,
     })),
+    tasks,
+    closedAssists:closed.map(({ call,assist }) => assistSummary(call,assist)),
   };
 }
 
@@ -65,7 +71,7 @@ export function archive(state,id) {
   return { ...document, title:title(call), status:phases[call.phase],
     firstWait:call.claimed === null ? null : call.claimed-call.queued,
     closeWait:call.closed === null || call.queued === null ? null : call.closed-call.queued,
-    trail, revision:state.revision };
+    assists:archiveAssists(call), trail, revision:state.revision };
 }
 
 export function pageFrom(state,params) {

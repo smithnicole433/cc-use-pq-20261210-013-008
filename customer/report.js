@@ -60,6 +60,13 @@ async function supervisor(main,signal) {
   main.replaceChildren(make('h1',{},'班次复盘'),make('p',{},'第 '+data.revision+' 版 · '+minute(data.minute)),
     numbers(data),panel(laneTable(data)),panel(make('h2',{},'按号查证'),seek()),panel(unfold,timeLine),panel(waits,waitPanel),panel(docket,events));
 }
+function assists(evidence) {
+  const rows=(evidence.assists ?? []).map(row => [row.id,row.fromName+' → '+row.toName,row.stale ? '原席已更正'
+    : row.status === 'open' ? '待协助' : row.status === 'answered' ? '已回，待核对'
+      : row.status === 'confirmed' ? '正式答复' : '不可再用',minute(row.created),row.brief,
+  row.answer ? row.answer.body+(row.answer.stale ? '（已过时）':'') : '—']);
+  return table('协助与正式答复',['协助号','岗位往来','状态','发起','交办说明','协助反馈'],rows);
+}
 async function detail(main,signal) {
   const id=new URLSearchParams(location.search).get('id');
   const evidence=await get('archive?'+qs({ id }),signal);
@@ -83,7 +90,8 @@ async function detail(main,signal) {
     stats([['开始',minute(evidence.created)],['入队',minute(evidence.queued)],['首次人工',minute(evidence.claimed)],
       ['首次等待',evidence.firstWait],['办结',minute(evidence.closed)]]),
     evidence.reason && make('p',{},evidence.reason),evidence.result && make('p',{},evidence.result)),
-    panel(journal),panel(show,transcripts),link('返回班次复盘','/report'));
+    panel(journal),(evidence.assists?.length ? panel(assists(evidence)) : null),
+    panel(show,transcripts),link('返回班次复盘','/report'));
 }
 export async function show(main,path,signal) {
   if (path === '/evidence') await detail(main,signal);

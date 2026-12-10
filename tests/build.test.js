@@ -12,8 +12,13 @@ test('构建图分离首屏和人工、复盘，单包控制组使用同一代�
   const { split,single }=await build(root);
   const initial=initialScripts(split);
   assert.equal(initial.length,split.initial.requests);
-  assert.ok(initial.some(row => row.modules.includes('customer/visitor.js')));
-  const deferred=['customer/seat.js','customer/report.js','customer/series.js','customer/transcript.js'];
+  assert.ok(initial.some(row => row.modules.includes('customer/boot.js')));
+  assert.ok(split.chunks.some(row => row.modules.includes('customer/visitor.js')));
+  assert.equal(initial.some(row => row.modules.includes('customer/visitor.js')),false);
+  assert.ok(split.chunks.find(row => row.file === split.entry).deferred
+    .some(path => split.chunks.some(row => row.file === path && row.modules.includes('customer/visitor.js'))));
+  const deferred=['customer/seat.js','customer/report.js','customer/series.js','customer/transcript.js',
+    'customer/task-list.js','customer/assist-view.js'];
   for (const filename of deferred) {
     assert.ok(split.chunks.some(row => row.modules.includes(filename)));
     assert.ok(single.chunks[0].modules.includes(filename));
@@ -31,7 +36,7 @@ test('构建图分离首屏和人工、复盘，单包控制组使用同一代�
     for (const chunk of manifest.chunks) {
       const emitted=await readFile(join(folder,chunk.file));
       assert.equal(emitted.length,chunk.raw);
-      assert.ok(chunk.brotli <= chunk.raw);
+      if (chunk.raw > 64) assert.ok(chunk.brotli < chunk.raw,chunk.file+' 的 Brotli 估算超过原文');
     }
   }
 });

@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { dirname,join,resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { menu } from '../intake/service.js';
+import { assistTask } from './assists.js';
 import { openLedger } from './ledger.js';
 import { archive,customer,desk,pageFrom,supervision } from './projections.js';
 import { exportPulse,pulse } from './review.js';
@@ -56,6 +57,7 @@ function projection(store,req,res,path,params) {
     return send(res,view,200,'application/json',{ ETag:tag,'Cache-Control':'private, no-cache' });
   }
   if (path === '/api/seat') return send(res,desk(state,id));
+  if (path === '/api/assist') return send(res,assistTask(state,id,params.get('seat')));
   if (path === '/api/supervision') return send(res,supervision(state));
   if (path === '/api/archive') return send(res,archive(state,id));
   const version=readNumber(params,'version');

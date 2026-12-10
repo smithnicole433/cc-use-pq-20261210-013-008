@@ -117,8 +117,36 @@ test('HTTP 竞争同一版次只有一个胜者，错过回执可读取同一个
   assert.equal(events.items.length,2);
 });
 
-test('站点缓存指令使页面重新发现版本化脚本，CSV 与原据共用同一冻结版次',async t => {
-  const { send,folder }=await open(t);
+test('协助入口只对当事席开放，未进入正文不返回交办内容',async t => {
+  const { send }=await open(t);
+  const created=await inspect(await send('/api/work',post({ ...visitor,category:'complaint' })),201);
+  const claim=await inspect(await send('/api/work',post({ action:'claim',id:created.id,seat:'G1',
+    minute:2,revision:1 },'operation-0002')),201);
+  assert.equal(claim.id,created.id);
+  const assist=await inspect(await send('/api/work',post({ id:created.id,seat:'G1',action:'assist',
+    to:'G2',minute:3,revision:2,brief:'请用通俗表述说明投诉受理范围' },'operation-0003')),201);
+  assert.match(assist.assist,/^A\d{5}$/);
+  const unknown=await inspect(await send('/api/assist?id='+assist.assist+'&seat=G2'),200);
+  assert.equal(unknown.brief,'请用通俗表述说明投诉受理范围');
+  assert.equal(unknown.canAnswer,true);
+  assert.equal(unknown.answer,null);
+  const seatView=await inspect(await send('/api/seat?id=G2'),200);
+  assert.deepEqual(seatView.tasks.map(row => [row.id,row.call,row.status]),[[assist.assist,created.id,'open']]);
+  assert.equal(seatView.tasks[0].brief,undefined);
+  const home=await inspect(await send('/api/seat?id=G1'),200);
+  assert.equal(home.active.messages.length,1);
+  await inspect(await send('/api/assist?id='+assist.assist+'&seat=P1'),403,'seat');
+  await inspect(await send('/api/assist?id=A99999&seat=G2'),404,'missing');
+  await inspect(await send('/api/assist?id='+created.id+'&seat=G2'),422,'assist-id');
+  const answered=await inspect(await send('/api/work',post({ id:assist.assist,seat:'G2',action:'answer',
+    minute:4,revision:3,summary:'投诉由人工登记，保留提交时的说明' },'operation-0004')),201);
+  assert.equal(answered.assistStatus,'answered');
+  const archived=await inspect(await send('/api/archive?id='+created.id),200);
+  assert.deepEqual(archived.assists.map(row => [row.id,row.status,row.answer.body]),
+    [[assist.assist,'answered','投诉由人工登记，保留提交时的说明']]);
+});
+
+test('站点缓存指令使页面重新发现版本化脚本，CSV 与原据共用同一冻结版次',async t => {  const { send,folder }=await open(t);
   await mkdir(join(folder,'js'));
   await writeFile(join(folder,'index.html'),'<title>验收页面</title>');
   await writeFile(join(folder,'js/contact-check.js'),'export const view = 1;');

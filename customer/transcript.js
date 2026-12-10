@@ -1,7 +1,8 @@
 import { button,make,minute,stateText,table } from './ui.js';
 import { qs,read } from './http-client.js';
 
-const origins={ visitor:'访客',guide:'自助指引',agent:'人工接待' };
+const origins={ visitor:'访客',guide:'自助指引',agent:'人工接待',
+  assist:'协助说明（需核对）' };
 export function conversation(rows) {
   return table('咨询上下文',['时点','来源','说明'],rows.map(row =>
     [minute(row.minute),origins[row.actor],row.body]));

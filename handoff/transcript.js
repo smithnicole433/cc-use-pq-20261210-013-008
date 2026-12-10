@@ -1,7 +1,7 @@
 import { authenticate } from './actions.js';
 import { entry,integer } from './rules.js';
 
-const messageEvents=new Set(['start','retry','reply']);
+const messageEvents=new Set(['start','retry','reply','keep']);
 
 function messageLimit(state,id,version) {
   let count=0;
